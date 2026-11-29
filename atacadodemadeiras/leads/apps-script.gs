@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 /**
  * Rio Nilo Madeiras: registro de leads da LP de atacado em Planilha Google.
  *
