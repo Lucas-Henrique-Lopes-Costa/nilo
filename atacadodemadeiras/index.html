@@ -1148,7 +1148,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <li>responder à sua solicitação de orçamento;</li>
       <li>entrar em contato sobre preço, disponibilidade e entrega dos materiais solicitados.</li>
     </ul>
-    <p>Esta página não armazena os dados em servidor: ao enviar, a solicitação é aberta no seu WhatsApp para você revisar e enviar à Rio Nilo. Para solicitar acesso, correção ou exclusão dos seus dados, fale com a empresa pelo telefone (11) 4332-2874.</p>
+    <p>Ao enviar, os dados ficam registrados em uma planilha interna da Rio Nilo, com acesso restrito à equipe comercial, e a solicitação é aberta no seu WhatsApp para você revisar e enviar. Para solicitar acesso, correção ou exclusão dos seus dados, fale com a empresa pelo telefone (11) 4332-2874.</p>
     <button class="btn btn--dark" type="button" data-close>Entendi</button>
   </div>
 </dialog>
@@ -1203,6 +1203,17 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const waLink = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 
+  /* ---------- Registro de leads na Planilha Google (ver leads/apps-script.gs) ---------- */
+  const LEADS_ENDPOINT = ''; // cole aqui a URL do App da Web do Apps Script (termina em /exec)
+  const logLead = (data) => {
+    if (!LEADS_ENDPOINT) return;
+    const body = JSON.stringify({ ...data, utm, pagina: location.href });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(LEADS_ENDPOINT, new Blob([body], { type: 'text/plain;charset=utf-8' }))) return;
+      fetch(LEADS_ENDPOINT, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+    } catch (_) { /* o registro nunca bloqueia o WhatsApp */ }
+  };
+
   /* ---------- Origem / UTM (persistida para o envio) ---------- */
   const params = new URLSearchParams(location.search);
   const UTM_KEYS = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid'];
@@ -1221,7 +1232,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (msg) a.href = waLink(msg);
   });
   document.querySelectorAll('[data-track]').forEach(el => {
-    el.addEventListener('click', () => track(el.dataset.track, { local: el.dataset.wa || el.textContent.trim().slice(0, 40) }));
+    el.addEventListener('click', () => {
+      track(el.dataset.track, { local: el.dataset.wa || el.textContent.trim().slice(0, 40) });
+      if (el.dataset.wa) logLead({ tipo: 'clique', botao: el.dataset.wa });
+    });
   });
 
   const yearEl = document.getElementById('year');
@@ -1353,6 +1367,8 @@ document.addEventListener('DOMContentLoaded', () => {
         `URL: ${location.origin}${location.pathname}`
       ].filter(l => l !== null);
       track('generate_lead', { metodo: 'formulario_whatsapp', prazo: f.prazo.value || 'nao_informado' });
+      logLead({ tipo: 'lead', empresa: f.empresa.value.trim(), cnpj: f.cnpj.value, nome: f.nome.value.trim(), whatsapp: f.whatsapp.value,
+        email: f.email.value.trim(), cidade: f.cidade.value.trim(), prazo: f.prazo.value, materiais: f.materiais.value.trim() });
       const win = window.open(waLink(lines.join('\n')), '_blank');
       if (win) win.opener = null;
       showStatus(win === null
