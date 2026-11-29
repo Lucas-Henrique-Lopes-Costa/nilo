@@ -1204,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const waLink = (text) => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 
   /* ---------- Registro de leads na Planilha Google (ver leads/apps-script.gs) ---------- */
-  const LEADS_ENDPOINT = ''; // cole aqui a URL do App da Web do Apps Script (termina em /exec)
+  const LEADS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbylPdiQ73A2BbDw9KlgrNPQmw83WKibRB9aAOGr53djtfOzU5MOJcs-o0PFT7sTk_CZrw/exec'; // cole aqui a URL do App da Web do Apps Script (termina em /exec)
   const logLead = (data) => {
     if (!LEADS_ENDPOINT) return;
     const body = JSON.stringify({ ...data, utm, pagina: location.href });
