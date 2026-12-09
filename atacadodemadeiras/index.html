@@ -1214,6 +1214,16 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (_) { /* o registro nunca bloqueia o WhatsApp */ }
   };
 
+  /* ---------- Webhook Make (dispara a cada envio do formulário) ---------- */
+  const MAKE_WEBHOOK = 'https://hook.us1.make.com/w3jdm69rd415jrjknp84wq2fxua6912q';
+  const sendWebhook = (data) => {
+    const body = new URLSearchParams({ ...data, ...utm, pagina: location.href, enviado_em: new Date().toISOString() });
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(MAKE_WEBHOOK, body)) return;
+      fetch(MAKE_WEBHOOK, { method: 'POST', mode: 'no-cors', keepalive: true, body });
+    } catch (_) { /* o webhook nunca bloqueia o WhatsApp */ }
+  };
+
   /* ---------- Origem / UTM (persistida para o envio) ---------- */
   const params = new URLSearchParams(location.search);
   const UTM_KEYS = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid'];
@@ -1367,8 +1377,10 @@ document.addEventListener('DOMContentLoaded', () => {
         `URL: ${location.origin}${location.pathname}`
       ].filter(l => l !== null);
       track('generate_lead', { metodo: 'formulario_whatsapp', prazo: f.prazo.value || 'nao_informado' });
-      logLead({ tipo: 'lead', empresa: f.empresa.value.trim(), cnpj: f.cnpj.value, nome: f.nome.value.trim(), whatsapp: f.whatsapp.value,
-        email: f.email.value.trim(), cidade: f.cidade.value.trim(), prazo: f.prazo.value, materiais: f.materiais.value.trim() });
+      const leadData = { tipo: 'lead', empresa: f.empresa.value.trim(), cnpj: f.cnpj.value, nome: f.nome.value.trim(), whatsapp: f.whatsapp.value,
+        email: f.email.value.trim(), cidade: f.cidade.value.trim(), prazo: f.prazo.value, materiais: f.materiais.value.trim() };
+      logLead(leadData);
+      sendWebhook(leadData);
       const win = window.open(waLink(lines.join('\n')), '_blank');
       if (win) win.opener = null;
       showStatus(win === null
